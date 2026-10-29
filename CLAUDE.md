@@ -103,20 +103,6 @@ go vet ./... && gofmt -l .      # gofmt output must be empty
 - If the spec is ambiguous or wrong, say so and propose a change instead of guessing.
 - Before finishing: `go test -race ./...`, `go vet ./...`, and `gofmt -l .` must all be clean.
 
-## Agent skills
-
-### Issue tracker
-
-Issues and specs are local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Default vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), recorded as a `Status:` line in each issue file. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
-
 ## Current Status
 
 - [ ] M1: Raft core
