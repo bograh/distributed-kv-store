@@ -58,10 +58,11 @@ Every node runs the same binary and holds a full replica. One node is leader at 
 
 Responsible for leader election, log replication, and commit ordering.
 
-- Persistent state: current term, voted-for, and the log (stored via the same WAL machinery as the storage engine, or a separate file).
+- Persistent state: current term, voted-for, and the log (stored via the same WAL machinery as the storage engine, or a separate file). M1 uses an in-memory `LogStore`; the choice is made after M2 (see section 12).
 - Volatile state: commit index, last applied, and per-follower next/match index on the leader.
 - Committed entries are handed to the state machine in order, exactly once.
 - Followers redirect or reject client writes with a hint pointing at the known leader.
+- The core is single-threaded and deterministic: it advances on ticks and incoming messages and returns messages to send and entries to apply. A node driver connects it to a real clock, `Transport`, and `LogStore` (ADR-0001).
 
 ### 4.2 Storage Engine (LSM-tree)
 
@@ -102,8 +103,9 @@ type StateMachine interface {
     Restore(r io.Reader) error
 }
 
-// Transport carries Raft messages between peers.
-// Implementations: gRPC, in-memory fake, chaos-wrapped.
+// Transport carries Raft messages between peers. Used by the node driver,
+// not the Raft core (ADR-0001). Implementations: gRPC, chaos-wrapped.
+// The simulator delivers messages to the core directly.
 type Transport interface {
     Send(to NodeID, msg Message) error
     Recv() <-chan Message
@@ -214,7 +216,7 @@ One Go module, so integration never involves cross-repo friction.
 
 **Phase 1: standalone weekend builds**
 
-- Raft with an in-memory map as the state machine, tested on the fake transport.
+- Raft with an in-memory map as the state machine, tested in the deterministic simulator.
 - Storage engine with WAL, memtable, SSTables, and Bloom filters, tested standalone.
 - Gateway with at least two limiter algorithms and a load-test script.
 - Chaos proxy with latency, drop, and reset faults.
@@ -222,7 +224,7 @@ One Go module, so integration never involves cross-repo friction.
 **Phase 2: integration**
 
 1. Replace the in-memory map with the storage engine via the `StateMachine` adapter.
-2. Replace the fake transport with gRPC, then wrap it with the chaos proxy.
+2. Add the node driver over a gRPC `Transport`, then wrap it with the chaos proxy.
 3. Put the gateway in front, with leader discovery and redirects.
 4. Add the recording client and linearizability checks to the chaos test suite.
 
