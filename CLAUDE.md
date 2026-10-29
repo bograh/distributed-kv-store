@@ -1,5 +1,3 @@
-# CLAUDE.md
-
 ## Project
 
 A fault-tolerant, replicated key-value store in Go. Four components in one module:
